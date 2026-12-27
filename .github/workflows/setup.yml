@@ -1,61 +1,27 @@
-{
-	"FileVersion": 3,
-	"EngineAssociation": "5.5",
-	"Modules": [
-		{
-			"Name": "Aurel",
-			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		}
-	],
-	"Plugins": [
-		{
-			"Name": "glTFRuntime",
-			"Enabled": true
-		},
-		{
-			"Name": "PixelStreaming",
-			"Enabled": true
-		},
-		{
-			"Name": "USDImporter",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "USDCore",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "Interchange",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "InterchangeEditor",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "InterchangeTests",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "GLTFExporter",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "MeshPainting",
-			"Enabled": false,
-			"Optional": true
-		},
-		{
-			"Name": "Fab",
-			"Enabled": false,
-			"Optional": true
-		}
-	]
-}
+name: Prepare Kitchen
+on:
+  push:
+    paths:
+      - '.github/workflows/setup.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract Unreal Project
+        run: |
+          set -e
+          echo 'c024a469203d1212dbfe98e67f7232934e9452e8122cd4c86e6aeb8b301a9a28  Aurel.zip' | sha256sum -c -
+          unzip -n Aurel.zip
+          test -s Aurel.uproject
+          test -s Content/Scene/Kitchen.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Aurel.uproject Source Config Content Plugins START.md
+          git commit -m "Prepare Unreal kitchen"
+          git push
