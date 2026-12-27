@@ -60,12 +60,18 @@ void AAtelierVisitor::BeginPlay(){
  };
  // Distances in centimetres. One shadowed key per bay, with softer counter fill.
  const double Bays[][2]={{822.96,-1},{701.04,1},{1341.12,-1},{1158.24,1},{1813.56,-1},{1676.40,1},{2331.72,-1},{2255.52,1}};
- for(const auto& Bay:Bays){
+ for(int32 Index=0;Index<8;++Index){
+  const auto& Bay=Bays[Index];
+  const bool Noir=Index==4;
   const double X=Bay[0], Side=Bay[1];
-  Light(FVector(X,Side*327,306),570,540,FColor(255,245,231),true);
+  Light(FVector(X,Side*327,306),Noir ? 1040 : 570,540,FColor(255,245,231),true);
+  if(Noir){
+   Light(FVector(X,Side*185,158),390,330,FColor(255,248,235),false);
+   Light(FVector(X,Side*480,298),580,360,FColor(255,245,229),false);
+  }
   for(int k : {-1,1}){
-   Light(FVector(X+k*112,Side*557,234),155,315,FColor(255,238,215),false);
-   Light(FVector(X+k*90,Side*660,146),20,125,FColor(255,215,164),false);
+   Light(FVector(X+k*112,Side*557,234),Noir ? 345 : 155,315,FColor(255,238,215),false);
+   Light(FVector(X+k*90,Side*660,146),Noir ? 44 : 20,125,FColor(255,215,164),false);
   }
  }
  for(int j=0;j<7;++j)
