@@ -20,7 +20,7 @@ AAtelierMode::AAtelierMode(){
 }
 AAtelierVisitor::AAtelierVisitor(){bAutoManageActiveCameraTarget=false;}
 void AAtelierVisitor::ResetView(){
- Lens->SetActorLocationAndRotation(FVector(-276,-286,149),FRotator(-8,41,0));
+ Lens->SetActorLocationAndRotation(FVector(5090,0,161),FRotator(-5,0,0));
 }
 void AAtelierVisitor::BeginPlay(){
  Super::BeginPlay();
@@ -28,7 +28,11 @@ void AAtelierVisitor::BeginPlay(){
  UWorld* World=GetWorld();
  Lens=World->SpawnActor<ACameraActor>();
  Lens->GetCameraComponent()->bConstrainAspectRatio=false;
- Lens->GetCameraComponent()->SetFieldOfView(79);
+ Lens->GetCameraComponent()->SetFieldOfView(86);
+ auto& Look=Lens->GetCameraComponent()->PostProcessSettings;
+ Look.bOverride_AutoExposureMethod=true; Look.AutoExposureMethod=AEM_Manual;
+ Look.bOverride_AutoExposureApplyPhysicalCameraExposure=true; Look.AutoExposureApplyPhysicalCameraExposure=false;
+ Look.bOverride_AutoExposureBias=true; Look.AutoExposureBias=-5.35f;
  ResetView();SetViewTarget(Lens);bEnableTouchEvents=true;
  SetInputMode(FInputModeGameOnly());
  TArray<uint8> Bytes;
@@ -37,29 +41,38 @@ void AAtelierVisitor::BeginPlay(){
  }
  FglTFRuntimeConfig Cfg;Cfg.bAllowExternalFiles=false;
  auto* Asset=UglTFRuntimeFunctionLibrary::glTFLoadAssetFromData(Bytes,Cfg);
- UStaticMesh* Mesh=Asset ? Asset->LoadStaticMesh(0,FglTFRuntimeStaticMeshConfig()) : nullptr;
+ FglTFRuntimeStaticMeshConfig MeshOptions; MeshOptions.bUseHighPrecisionUVs=true;
+ UStaticMesh* Mesh=Asset ? Asset->LoadStaticMesh(0,MeshOptions) : nullptr;
  if(!Mesh){UE_LOG(LogTemp,Error,TEXT("AUREL kitchen import failed"));return;}
  auto* Room=World->SpawnActor<AStaticMeshActor>();
  auto* Body=Room->GetStaticMeshComponent();
  Body->SetMobility(EComponentMobility::Movable);
+ Room->SetActorLocation(FVector(5000,0,0));
  Body->SetStaticMesh(Mesh);
  Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  auto Light=[World](FVector P,float Power,float Radius,FColor Color,bool Shadow){
-  auto* L=World->SpawnActor<APointLight>(P,FRotator::ZeroRotator);
+  auto* L=World->SpawnActor<APointLight>(P+FVector(5000,0,0),FRotator::ZeroRotator);
   auto* B=CastChecked<UPointLightComponent>(L->GetLightComponent());
   B->SetMobility(EComponentMobility::Movable);
   B->SetLightColor(FLinearColor::FromSRGBColor(Color));
-  B->SetIntensity(Power);B->SetAttenuationRadius(Radius);
-  B->SetSourceRadius(16);B->SetCastShadows(Shadow);
+  B->SetIntensityUnits(ELightUnits::Candelas); B->SetIntensity(Power);B->SetAttenuationRadius(Radius);
+  B->SetSourceRadius(32);B->SetCastShadows(Shadow);
  };
- Light(FVector(-167,240,251),4200,850,FColor(255,240,225),true);
- Light(FVector(-180,-212,230),2500,800,FColor(255,242,224),true);
- Light(FVector(141,23,252),1900,650,FColor(255,229,193),true);
- for(int i=0;i<3;i++){
-  Light(FVector(-43,-150+120*i,184),290,222,FColor(255,207,145),false);
-  Light(FVector(252,-112+131*i,128),92,132,FColor(255,205,141),false);
+ // Distances in centimetres. One shadowed key per bay, with softer counter fill.
+ const double Bays[][2]={{822.96,-1},{701.04,1},{1341.12,-1},{1158.24,1},{1813.56,-1},{1676.40,1},{2331.72,-1},{2255.52,1}};
+ for(const auto& Bay:Bays){
+  const double X=Bay[0], Side=Bay[1];
+  Light(FVector(X,Side*327,306),570,540,FColor(255,245,231),true);
+  for(int k : {-1,1}){
+   Light(FVector(X+k*112,Side*557,234),155,315,FColor(255,238,215),false);
+   Light(FVector(X+k*90,Side*660,146),20,125,FColor(255,215,164),false);
+  }
  }
- UE_LOG(LogTemp,Display,TEXT("AUREL Walnut Atelier loaded"));
+ for(int j=0;j<7;++j)
+  Light(FVector(173+360*j,0,295),395,520,FColor(255,248,238),false);
+ for(int side : {-1,1})
+  Light(FVector(242,side*440,290),540,510,FColor(255,242,226),true);
+ UE_LOG(LogTemp,Display,TEXT("AUREL eight bays loaded"));
 }
 void AAtelierVisitor::PlayerTick(float Dt){
  Super::PlayerTick(Dt);
@@ -88,10 +101,48 @@ void AAtelierVisitor::PlayerTick(float Dt){
  Rot.Pitch=FMath::Clamp(Rot.Pitch,-77.,72.);
  if(Move.Size()>1)Move.Normalize();
  FVector Pos=Lens->GetActorLocation();
- FVector D=FRotator(0,Rot.Yaw,0).RotateVector(FVector(Move.X,Move.Y,0))*FMath::Min(.06f,Dt)*144;
+ FVector D=FRotator(0,Rot.Yaw,0).RotateVector(FVector(Move.X,Move.Y,0))*FMath::Min(.06f,Dt)*225;
  auto Clear=[](double X,double Y){
-  return X>-331 && X<174 && Y>-341 && Y<365 &&
-    !(X>-182 && X<67 && Y>-231 && Y<182);
+  const double Across=Y/30.48, Along=(X-5000)/30.48;
+  if(FMath::Abs(Across)>=23.2 || Along<=.76 || Along>=82.85)return false;
+  static const double Bounds[][4]={
+   {-4,4,0.12,4},
+   {11,10,2.95,1.2},
+   {19,10,2.95,1.2},
+   {-19,8,1.55,4.5},
+   {-14,8,2,2},
+   {-15,16,9,0.16},
+   {-22.76,27,1.22,10.8},
+   {-13.46,26.46,2.79,6.016},
+   {16.5,16,7.5,0.16},
+   {22.906,23,1.075,6.71},
+   {16.035,28.55,5.685,1.065},
+   {-15,38,9,0.16},
+   {-22.906,44,1.075,5.71},
+   {-16.705,39.43,5.015,1.065},
+   {-16.705,48.57,5.015,1.065},
+   {16,30,8,0.16},
+   {22.906,38,1.075,7.71},
+   {15,37,2.025,3.685},
+   {-15,50,9,0.16},
+   {-22.906,59.5,1.075,9.21},
+   {-14.32,59.5,1.925,5.3},
+   {15.5,46,8.5,0.16},
+   {22.906,55,1.075,8.71},
+   {15.805,47.42,5.915,1.065},
+   {15.805,62.58,5.915,1.065},
+   {15.32,55,1.925,3.05},
+   {-15,69,9,0.16},
+   {-22.906,76.5,1.075,7.21},
+   {-16.055,82.49,5.665,1.065},
+   {-15.32,75.22,1.925,3.05},
+   {15,64,9,0.16},
+   {22.906,74,1.075,9.71},
+   {14,74,2.09,5.4}
+  };
+  for(const auto& Box:Bounds)
+   if(FMath::Abs(Across-Box[0])<Box[2]+.65 && FMath::Abs(Along-Box[1])<Box[3]+.65)return false;
+  return true;
  };
  if(Clear(Pos.X+D.X,Pos.Y))Pos.X+=D.X;
  if(Clear(Pos.X,Pos.Y+D.Y))Pos.Y+=D.Y;
