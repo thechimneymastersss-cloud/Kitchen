@@ -1,4 +1,5 @@
 #include "Atelier.h"
+#include <cstring>
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
@@ -25,6 +26,440 @@ AAtelierMode::AAtelierMode(){
 }
 AAtelierVisitor::AAtelierVisitor(){bAutoManageActiveCameraTarget=false;}
 namespace {
+// Plugin versions without this option retain their native loading policy.
+template<typename T>
+auto AurelMips24(T& Options, int) -> decltype(Options.MaterialsConfig.bGeneratesMipMaps=true, bool()) {
+ Options.MaterialsConfig.bGeneratesMipMaps=true;
+ return true;
+}
+template<typename T> bool AurelMips24(T&, long){return false;}
+// V22 only. The layout fingerprint covers the header and the complete JSON chunk.
+// Replace only verified numeric tokens, preserving all offsets, the texture data,
+// mesh buffers, and the user's original files. Unknown layouts return unchanged.
+static bool AurelSurfaces24(unsigned char* Data, int Length){
+ struct FValue24 {int Offset; const char* Original; const char* Replacement;};
+ const FValue24* Values=nullptr;
+ int Count=0;
+ int End=0;
+ unsigned int Expected=0;
+ switch(Length){
+ case 104150844: { // Kitchen.glb
+  static const FValue24 Table[]={
+   // LM_Warm plaster
+   {942,"0.68","0.85"},
+   {829,"0.9897","0.91  "},
+   // LM_Walnut Atelier
+   {1312,"0.69","0.88"},
+   {1229,"0.4987","0.48  "},
+   {1143,"0.4","0.5"},
+   {1147,"0.355","0.415"},
+   {1153,"0.32","0.37"},
+   // LM_Stone Walnut Atelier
+   {1717,"0.86","1.24"},
+   {1601,"0.3782","0.35  "},
+   // Aurel 19 oil finish whiteoak
+   {2561,"0.85","0.93"},
+   {2479,"0.49","0.46"},
+   // LM_Oak Residence
+   {2936,"0.69","0.88"},
+   {2853,"0.4987","0.48  "},
+   // LM_Garden House
+   {3360,"0.4","0.7"},
+   {3244,"0.5013","0.47  "},
+   {3144,"0.02541235757470131","0.034053           "},
+   {3164,"0.06363049505501986","0.085265           "},
+   {3184,"0.03272924089133739","0.043857           "},
+   // LM_Nordic Light
+   {3703,"0.69","0.88"},
+   {3620,"0.4987","0.48  "},
+   // LM_Noir Loft
+   {4183,"0.4","0.7"},
+   {4067,"0.5013","0.47  "},
+   {3964,"0.014061450444161891","0.026014            "},
+   {3985,"0.014061450444161891","0.026014            "},
+   {4006,"0.014906255573034285","0.027577            "},
+   // LM_Noir Loft
+   {4583,"0.4","0.7"},
+   {4467,"0.5013","0.47  "},
+   {4364,"0.014061450444161891","0.026014            "},
+   {4385,"0.014061450444161891","0.026014            "},
+   {4406,"0.014906255573034285","0.027577            "},
+   // Aurel 19 hand finished russet
+   {4959,"0.5","0.7"},
+   {4845,"0.46","0.43"},
+   // LM_Blue Salon
+   {5337,"0.54","0.65"},
+   {5222,"0.446","0.47 "},
+   // LM_Blue Salon
+   {5684,"0.54","0.65"},
+   {5569,"0.446","0.47 "},
+   // LM_Pearl Gallery
+   {6075,"0.4","0.7"},
+   {5959,"0.5013","0.47  "},
+   // LM_Pearl Gallery
+   {6528,"0.4","0.7"},
+   {6412,"0.5013","0.47  "},
+   // LM_Espresso oak
+   {7346,"0.69","0.88"},
+   {7263,"0.4987","0.48  "},
+   {7177,"0.19","0.22"},
+   {7182,"0.18","0.21"},
+   {7187,"0.17","0.2 "},
+   // LM_Smoked walnut
+   {7700,"0.69","0.88"},
+   {7618,"0.437","0.48 "},
+   {7532,"0.31","0.36"},
+   {7537,"0.31","0.36"},
+   {7542,"0.29","0.34"},
+   // LM_Mineral plaster
+   {8112,"0.68","0.85"},
+   {7999,"0.9897","0.91  "},
+   // Aurel 19 blackened oak
+   {8476,"0.78","0.93"},
+   {8393,"0.523","0.46 "},
+   {8303,"0.297","0.33 "},
+   {8309,"0.176","0.195"},
+   {8315,"0.094","0.104"},
+   // Honed splash 24
+   {8840,"0.86","1.24"},
+   {8725,"0.452","0.41 "},
+   // LM_Stone Garden House
+   {9243,"0.86","1.24"},
+   {9127,"0.3782","0.35  "},
+   // Honed splash 26
+   {9598,"0.86","1.24"},
+   {9483,"0.452","0.41 "},
+   // LM_Stone Noir Loft
+   {9956,"0.86","1.24"},
+   {9841,"0.339","0.35 "},
+   // Aurel 19 honed mineral
+   {10324,"0.84","1.95"},
+   {10209,"0.472","0.405"},
+   // LM_Stone Blue Salon
+   {10738,"0.86","1.24"},
+   {10623,"0.339","0.35 "},
+   // LM_Stone Pearl Gallery
+   {11148,"0.86","1.24"},
+   {11033,"0.339","0.35 "},
+   // Charred ash
+   {12318,"0.69","0.88"},
+   {12236,"0.526","0.48 "},
+   // Walnut Atelier
+   {13361,"0.69","0.88"},
+   {13279,"0.447","0.48 "},
+   // Stone Walnut Atelier
+   {13772,"0.86","1.24"},
+   {13656,"0.3782","0.35  "},
+   // Bookmatched marble
+   {15549,"0.86","1.24"},
+   {15434,"0.306","0.35 "},
+   // Aurel 19 oil finish slats
+   {15919,"0.85","0.93"},
+   {15837,"0.49","0.46"},
+   {15747,"0.291","0.323"},
+   {15753,"0.164","0.182"},
+   {15759,"0.095","0.105"},
+   // Oak Residence
+   {16278,"0.69","0.88"},
+   {16195,"0.4987","0.48  "},
+   // Garden House
+   {16699,"0.4","0.7"},
+   {16583,"0.5013","0.47  "},
+   {16483,"0.02541235757470131","0.034053           "},
+   {16503,"0.06363049505501986","0.085265           "},
+   {16523,"0.03272924089133739","0.043857           "},
+   // Blue Salon
+   {17056,"0.54","0.65"},
+   {16941,"0.446","0.47 "},
+   // Pearl Gallery
+   {17444,"0.4","0.7"},
+   {17328,"0.5013","0.47  "},
+   // Nordic Light
+   {17861,"0.69","0.88"},
+   {17779,"0.526","0.48 "},
+   // LM_Oak Residence
+   {18549,"0.69","0.88"},
+   {18466,"0.4987","0.48  "},
+   // Walnut
+   {19879,"0.69","0.88"},
+   {19746,"0.4987","0.48  "},
+   // Studio Dark oak
+   {21667,"0.69","0.88"},
+   {21534,"0.4987","0.48  "},
+   // LM_Garden House
+   {23615,"0.4","0.7"},
+   {23499,"0.5013","0.47  "},
+   {23399,"0.02541235757470131","0.034053           "},
+   {23419,"0.06363049505501986","0.085265           "},
+   {23439,"0.03272924089133739","0.043857           "},
+   // LM_Stone Oak Residence
+   {24023,"0.86","1.24"},
+   {23908,"0.339","0.35 "},
+   // LM_Stone Garden House
+   {24431,"0.86","1.24"},
+   {24316,"0.339","0.35 "},
+   // LM_Stone Nordic Light
+   {24786,"0.86","1.24"},
+   {24671,"0.339","0.35 "},
+   // LM_Nordic Light
+   {25146,"0.69","0.88"},
+   {25063,"0.4987","0.48  "},
+   // Stone Pearl Gallery
+   {25603,"0.86","1.24"},
+   {25488,"0.339","0.35 "},
+   // Oak Residence
+   {25957,"0.69","0.88"},
+   {25874,"0.4987","0.48  "},
+   // Bookmatched marble
+   {26307,"0.86","1.24"},
+   {26191,"0.3782","0.35  "},
+   // LM_Stone Blue Salon
+   {26712,"0.86","1.24"},
+   {26596,"0.3782","0.35  "},
+   // LM_Stone Noir Loft
+   {27095,"0.86","1.24"},
+   {26979,"0.3782","0.35  "},
+   // LM_Stone Oak Residence
+   {27503,"0.86","1.24"},
+   {27387,"0.3782","0.35  "},
+   // LM_Stone Garden House
+   {27912,"0.86","1.24"},
+   {27796,"0.3782","0.35  "},
+   // Honed splash 25
+   {28279,"0.86","1.24"},
+   {28164,"0.452","0.41 "},
+   // Honed splash 28
+   {28640,"0.83","1.24"},
+   {28525,"0.412","0.41 "},
+   // Honed splash 30
+   {29028,"0.86","1.24"},
+   {28913,"0.452","0.41 "},
+   // Honed splash 31
+   {29389,"0.86","1.24"},
+   {29274,"0.452","0.41 "},
+   // Honed splash 43
+   {29742,"0.86","1.24"},
+   {29627,"0.452","0.41 "},
+   // Aurel 20 Ware 0
+   {30179,"0.75","0.95"},
+   {29958,"0.384","0.42 "},
+   // Aurel 20 Tin glaze
+   {30509,"0.6","0.9"},
+   {30307,"0.313","0.29 "},
+   // Aurel 20 Ash glaze
+   {30839,"0.6","0.9"},
+   {30636,"0.33","0.29"},
+   // Aurel 20 Ware 1
+   {31175,"0.75","0.95"},
+   // Aurel 20 Raw biscuit
+   {31506,"0.6","0.9"},
+   {31302,"0.782","0.42 "},
+   // Aurel 20 Ware 4
+   {31843,"0.75","0.95"},
+   {31633,"0.384","0.42 "},
+   // Aurel 20 Ware 5
+   {32191,"0.75","0.95"},
+   // Aurel 21 Oak parquet1
+   {33938,"0.82","1.04"},
+   {33720,"0.5892959251407621","0.52              "},
+   {33631,"0.438463","0.477925"},
+   {33640,"0.33417009389227453","0.364245           "},
+   {33660,"0.30461835526343467","0.332034           "},
+   // Aurel 21 Oak parquet3
+   {34325,"0.82","1.04"},
+   {34108,"0.595902812459987","0.52             "},
+   {34008,"0.47725199999999995","0.520205           "},
+   {34028,"0.36425842754140303","0.397042           "},
+   {34048,"0.31235651366499023","0.340469           "},
+   // Aurel 21 Oak parquet6
+   {34702,"0.82","1.04"},
+   {34484,"0.5848326491398013","0.52              "},
+   {34395,"0.536663","0.584963"},
+   {34404,"0.42138259801975575","0.459307           "},
+   {34424,"0.34656727996119996","0.377758           "},
+   // Aurel 21 Oak parquet4
+   {35074,"0.82","1.04"},
+   {34857,"0.603362900500048","0.52             "},
+   {34772,"0.491","0.535"},
+   {34778,"0.3867871504489874","0.421598          "},
+   {34797,"0.34244907020836035","0.373269           "},
+   // Aurel 21 Oak parquet5
+   {35449,"0.82","1.04"},
+   {35231,"0.6393883575218288","0.52              "},
+   {35144,"0.511131","0.557133"},
+   {35153,"0.3911974527656524","0.426405          "},
+   {35172,"0.3299502643157778","0.359646          "},
+   // Aurel 21 Oak parquet2
+   {35823,"0.82","1.04"},
+   {35605,"0.6416807473987014","0.52              "},
+   {35519,"0.462522","0.504149"},
+   {35528,"0.365104926651949","0.397964         "},
+   {35546,"0.2952391924136558","0.321811          "},
+   // Aurel 21 Oak parquet7
+   {36210,"0.82","1.04"},
+   {35992,"0.6201271736492361","0.52              "},
+   {35893,"0.5744699999999999","0.626172          "},
+   {35912,"0.44137509709805683","0.481099           "},
+   {35932,"0.40068971033806594","0.436752           "},
+   // Aurel 21 Oak parquet0
+   {36561,"0.82","1.04"},
+   {36356,"0.612","0.52 "},
+   {36280,"0.39771","0.4335 "},
+   {36288,"0.31416498000000004","0.34244            "},
+   {36308,"0.26406","0.28783"},
+  };
+  Values=Table; Count=int(sizeof(Table)/sizeof(Table[0]));
+  End=212924; Expected=2118626533u; break;
+ }
+ case 104112732: { // Details.glb
+  static const FValue24 Table[]={
+   // Atelier Inox
+   {5972,"0.73","0.39"},
+   {5860,"0.407","0.395"},
+   // Aurel 19 oil finish walnut
+   {13524,"0.85","0.94"},
+   {13390,"0.403","0.45 "},
+   {13351,"0.202","0.226"},
+   {13357,"0.118","0.132"},
+   {13363,"0.083","0.093"},
+   // Aurel 19 rose clay plaster
+   {21079,"1.35","1.49"},
+   {20817,"0.949","0.91 "},
+   // Aurel 19 kiln glaze 5
+   {21833,"0.88","1.12"},
+   {21591,"0.43","0.45"},
+   // Aurel 19 kiln glaze 4
+   {22263,"0.88","1.12"},
+   {22003,"0.43","0.45"},
+   // Aurel 19 kiln glaze 1
+   {22681,"0.88","1.12"},
+   {22421,"0.43","0.45"},
+   // Aurel 19 kiln glaze 0
+   {23084,"0.88","1.12"},
+   {22825,"0.43","0.45"},
+   // Aurel 19 kiln glaze 2
+   {23481,"0.88","1.12"},
+   {23230,"0.43","0.45"},
+   // Aurel 19 kiln glaze 3
+   {23857,"0.88","1.12"},
+   {23609,"0.43","0.45"},
+  };
+  Values=Table; Count=int(sizeof(Table)/sizeof(Table[0]));
+  End=137408; Expected=2982518902u; break;
+ }
+ case 98313988: { // Objects.glb
+  static const FValue24 Table[]={
+   // Atelier PH ceramic_vase_02_diff_1k
+   {519,"1.08","0.85"},
+   {407,"0.384","0.31 "},
+   // Atelier PH ceramic_vase_01_diff_1k
+   {985,"0.65","0.85"},
+   {873,"0.294","0.31 "},
+   // Atelier PH ceramic_vase_04_diff_1k
+   {3584,"1.08","0.85"},
+   {3469,"0.384","0.31 "},
+   // Atelier PH ceramic_vase_03_diff_1k
+   {4036,"1.08","0.85"},
+   {3921,"0.384","0.31 "},
+   // Aurel 19 ceramic dome
+   {6066,"1.18","0.91"},
+   {5840,"0.61","0.35"},
+   // Aurel 19 radiant enamel
+   {6814,"0.32","0.91"},
+   {6636,"0.43","0.35"},
+   // Aurel 19 spun dome
+   {7573,"0.49","0.91"},
+   {7370,"0.335","0.35 "},
+   // Aurel 19 buff porcelain
+   {8657,"0.77","0.91"},
+   {8438,"0.382","0.35 "},
+   // Aurel 19 bare clay
+   {8968,"0.6","0.9"},
+   {8784,"0.77","0.35"},
+   // Aurel 19 celadon
+   {9297,"0.77","0.91"},
+   {9093,"0.382","0.35 "},
+   // Aurel 19 mushroom
+   {9639,"0.77","0.91"},
+   {9424,"0.382","0.35 "},
+   // Aurel 19 obsidian
+   {9962,"0.77","0.91"},
+   {9767,"0.382","0.35 "},
+   // Aurel 20 Stock 7
+   {11385,"0.98","1.23"},
+   {11189,"0.974","0.89 "},
+   // Aurel 20 Stock 2
+   {11710,"0.98","1.23"},
+   {11513,"0.974","0.89 "},
+   // Aurel 20 Stock 5
+   {12047,"0.98","1.23"},
+   {11838,"0.974","0.89 "},
+   // Aurel 20 Stock 4
+   {12357,"0.98","1.23"},
+   {12174,"0.974","0.89 "},
+   // Aurel 20 Stock 6
+   {12680,"0.98","1.23"},
+   {12484,"0.974","0.89 "},
+   // Aurel 20 Stock 1
+   {12992,"0.98","1.23"},
+   {12808,"0.974","0.89 "},
+   // Aurel 20 Stock 0
+   {13317,"0.98","1.23"},
+   {13120,"0.974","0.89 "},
+   // Aurel 20 Stock 3
+   {13641,"0.98","1.23"},
+   {13444,"0.974","0.89 "},
+   // Aurel 20 Ware 3
+   {14191,"0.75","0.95"},
+   {13991,"0.492","0.42 "},
+   // Aurel 20 Tin glaze
+   {14521,"0.6","0.9"},
+   {14319,"0.313","0.29 "},
+   // Aurel 20 Raw biscuit
+   {14851,"0.6","0.9"},
+   {14647,"0.782","0.42 "},
+   // Aurel 20 Ware 1
+   {15187,"0.75","0.95"},
+   // Aurel 20 Ash glaze
+   {15518,"0.6","0.9"},
+   {15315,"0.33","0.29"},
+   // Aurel 20 Ware 0
+   {15865,"0.75","0.95"},
+   {15644,"0.384","0.42 "},
+   // Aurel 20 Ware 5
+   {16213,"0.75","0.95"},
+   // Aurel 20 Ware 4
+   {16551,"0.75","0.95"},
+   {16341,"0.384","0.42 "},
+   // Aurel 20 Ware 2
+   {16879,"0.75","0.95"},
+   {16679,"0.456","0.42 "},
+   // Aurel 20 Ware 6
+   {17196,"0.75","0.95"},
+   {17007,"0.456","0.42 "},
+  };
+  Values=Table; Count=int(sizeof(Table)/sizeof(Table[0]));
+  End=105972; Expected=3976738878u; break;
+ }
+ default: return false;
+ }
+ if(!Data || End>Length) return false;
+ unsigned int Signature=2166136261u;
+ for(int I=0;I<End;++I) Signature=(Signature^Data[I])*16777619u;
+ if(Signature!=Expected) return false;
+ for(int I=0;I<Count;++I){
+  const auto& V=Values[I];
+  const int Width=int(std::strlen(V.Original));
+  if(V.Offset<20 || V.Offset>End-Width || int(std::strlen(V.Replacement))!=Width
+    || std::memcmp(Data+V.Offset,V.Original,Width)!=0) return false;
+ }
+ for(int I=0;I<Count;++I){
+  const auto& V=Values[I];
+  std::memcpy(Data+V.Offset,V.Replacement,std::strlen(V.Original));
+ }
+ return true;
+}
+
 bool AurelTrial16(){return FParse::Param(FCommandLine::Get(),TEXT("AurelBlue"));}
 bool AurelCorner16(){return FParse::Param(FCommandLine::Get(),TEXT("AurelCorner"));}
 void AurelSet16(const TCHAR* Name,const TCHAR* Value){
@@ -41,6 +476,13 @@ bool AurelEnabled16(const TCHAR* Name){
 void AAtelierVisitor::ResetView(){
  Lens->GetCameraComponent()->SetFieldOfView(86.f);
  // Optional fixed viewpoints for comparisons on the same streaming host.
+ if(FParse::Param(FCommandLine::Get(),TEXT("AurelNoir"))){
+  const FVector Eye(6814.,-143.,155.);
+  const FVector Aim(6814.,-691.,137.);
+  Lens->GetCameraComponent()->SetFieldOfView(75.f);
+  Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+  return;
+ }
  const bool bAisleView=FParse::Param(FCommandLine::Get(),TEXT("AurelAisle"));
  if(bAisleView || FParse::Param(FCommandLine::Get(),TEXT("AurelBrick"))){
   const FVector CameraStart=bAisleView ? FVector(5320.,9.,158.1) : FVector(6905.,-536.,163.);
@@ -67,6 +509,9 @@ void AAtelierVisitor::BeginPlay(){
  Lens->GetCameraComponent()->bConstrainAspectRatio=false;
  Lens->GetCameraComponent()->SetFieldOfView(86);
  const bool bTrial=AurelTrial16();
+ // Keep the previous renderer available for matched-view comparisons.
+ const bool bBalanced = !FParse::Param(FCommandLine::Get(),TEXT("AurelV22"))
+     && !FParse::Param(FCommandLine::Get(),TEXT("AurelControl")) && !bTrial;
  // Native-resolution profile for the entire gallery. Keep a clean fallback.
  const bool bClarity = !FParse::Param(FCommandLine::Get(),TEXT("AurelLegacy"))
                     && !FParse::Param(FCommandLine::Get(),TEXT("AurelControl"));
@@ -78,15 +523,28 @@ void AAtelierVisitor::BeginPlay(){
  float AurelTrim=0.f;
  FParse::Value(FCommandLine::Get(),TEXT("AurelEV="),AurelTrim);
  Look.bOverride_AutoExposureBias=true;
- Look.AutoExposureBias=-5.64f+FMath::Clamp(AurelTrim,-2.f,2.f);
- Look.bOverride_VignetteIntensity=true; Look.VignetteIntensity=bTrial ? .055f : .11f;
+ Look.AutoExposureBias=(bBalanced ? -5.04f : -5.64f)+FMath::Clamp(AurelTrim,-2.f,2.f);
+ if(bBalanced){
+  // Compress broad bright/dark regions separately, preserving local detail.
+  Look.bOverride_LocalExposureShadowContrastScale=true;
+  Look.LocalExposureShadowContrastScale=.72f;
+  Look.bOverride_LocalExposureHighlightContrastScale=true;
+  Look.LocalExposureHighlightContrastScale=.85f;
+ }
+ Look.bOverride_VignetteIntensity=true; Look.VignetteIntensity=bBalanced ? .025f : (bTrial ? .055f : .11f);
  Look.bOverride_BloomIntensity=true; Look.BloomIntensity=bClarity ? .093f : .145f;
- Look.bOverride_AmbientOcclusionIntensity=true; Look.AmbientOcclusionIntensity=.66f;
- Look.bOverride_ScreenSpaceReflectionIntensity=true; Look.ScreenSpaceReflectionIntensity=86.f;
+ Look.bOverride_AmbientOcclusionIntensity=true; Look.AmbientOcclusionIntensity=bBalanced ? .40f : .66f;
+ Look.bOverride_ScreenSpaceReflectionIntensity=true; Look.ScreenSpaceReflectionIntensity=bBalanced ? 52.f : 86.f;
  Look.bOverride_ScreenSpaceReflectionQuality=true; Look.ScreenSpaceReflectionQuality=74.f;
  // UE 5.5 method 2 = screen-space indirect. No mesh distance fields required.
  Look.bOverride_DynamicGlobalIlluminationMethod=true;
  Look.DynamicGlobalIlluminationMethod=static_cast<EDynamicGlobalIlluminationMethod::Type>(2);
+ if(bBalanced && FParse::Param(FCommandLine::Get(),TEXT("AurelNoScreen"))){
+  // Diagnostic only. Compare against the same fixed view with both effects on.
+  Look.DynamicGlobalIlluminationMethod=EDynamicGlobalIlluminationMethod::None;
+  Look.ScreenSpaceReflectionIntensity=0.f;
+  AurelSet16(TEXT("r.SSR.Quality"),TEXT("0"));
+ }
  if(bClarity){
   AurelSet16(TEXT("r.DynamicRes.OperationMode"),TEXT("0"));
   AurelSet16(TEXT("r.ScreenPercentage"),TEXT("100"));
@@ -98,7 +556,8 @@ void AAtelierVisitor::BeginPlay(){
    AurelSet16(TEXT("r.TSR.History.ScreenPercentage"),TEXT("200"));
    AurelSet16(TEXT("r.TSR.History.UpdateQuality"),TEXT("3"));
   }
-  AurelSet16(TEXT("r.Tonemapper.Sharpen"),bPriorClarity?TEXT("0.42"):TEXT("0.6"));
+  if(bBalanced) AurelSet16(TEXT("r.TSR.ShadingRejection.Flickering"),TEXT("1"));
+  AurelSet16(TEXT("r.Tonemapper.Sharpen"),bBalanced ? TEXT("0.32") : (bPriorClarity?TEXT("0.42"):TEXT("0.6")));
   AurelSet16(TEXT("r.MotionBlurQuality"),TEXT("0"));
   AurelSet16(TEXT("r.DepthOfFieldQuality"),TEXT("0"));
   Look.bOverride_MotionBlurAmount=true; Look.MotionBlurAmount=0.f;
@@ -127,9 +586,23 @@ void AAtelierVisitor::BeginPlay(){
  if(!FFileHelper::LoadFileToArray(Bytes,*FPaths::Combine(FPaths::ProjectContentDir(),SceneFile))){
   UE_LOG(LogTemp,Error,TEXT("AUREL missing staged %s"), SceneFile);continue;
  }
+ // Diagnostic byte counts for comparison to the mounted scene files.
+ UE_LOG(LogTemp,Display,TEXT("AUREL V24 %s %d bytes"),SceneFile,Bytes.Num());
+ if(bBalanced && !FParse::Param(FCommandLine::Get(),TEXT("AurelRawMaterials"))){
+  if(AurelSurfaces24(Bytes.GetData(),Bytes.Num())){
+   UE_LOG(LogTemp,Display,TEXT("AUREL V24 matched V22 surfaces for %s"),SceneFile);
+  } else {
+   UE_LOG(LogTemp,Warning,TEXT("AUREL V24 unmatched scene, using original materials for %s"),SceneFile);
+  }
+ }
  FglTFRuntimeConfig Cfg;Cfg.bAllowExternalFiles=false;
  auto* Asset=UglTFRuntimeFunctionLibrary::glTFLoadAssetFromData(Bytes,Cfg);
  FglTFRuntimeStaticMeshConfig MeshOptions; MeshOptions.bUseHighPrecisionUVs=true;
+ if(bBalanced && !FParse::Param(FCommandLine::Get(),TEXT("AurelNoMips"))){
+  if(!AurelMips24(MeshOptions,0)){
+   UE_LOG(LogTemp,Warning,TEXT("AUREL V24 runtime has no bGeneratesMipMaps option"));
+  }
+ }
  UStaticMesh* Mesh=Asset ? Asset->LoadStaticMesh(0,MeshOptions) : nullptr;
  if(!Mesh){UE_LOG(LogTemp,Error,TEXT("AUREL import failed for %s"), SceneFile);continue;}
  auto* Room=World->SpawnActor<AStaticMeshActor>();
@@ -140,7 +613,7 @@ void AAtelierVisitor::BeginPlay(){
  Body->SetStaticMesh(Mesh);
  Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  }
- // AUREL V20. In this windowless gallery the floor and walls return light
+ // AUREL V24. In this windowless gallery the floor and walls return light
  // to the ceiling. Approximate the broad floor return with a lower hemisphere.
  // No sky dome, external cubemap or unanchored local fill lights.
  auto* ReturnLight=NewObject<USkyLightComponent>(Lens,TEXT("AurelFloorReturn"));
@@ -148,7 +621,7 @@ void AAtelierVisitor::BeginPlay(){
   ReturnLight->SetMobility(EComponentMobility::Movable);
   ReturnLight->SetWorldLocation(FVector(6280.,0.,170.));
   ReturnLight->SetLowerHemisphereColor(FLinearColor(1.f,.926f,.813f));
-  ReturnLight->SetIntensity(32.f);
+  ReturnLight->SetIntensity(bBalanced ? 48.f : 32.f);
   ReturnLight->RegisterComponent();
  }
  // Source positions in room cm. Axis in Unreal coordinates.
@@ -359,8 +832,36 @@ void AAtelierVisitor::BeginPlay(){
   {528.f, 704.f, 148.831f, -0.f, -0.278525f, -0.960429f, 52.f, 35.999999f, 76.f, 132.f, 3.7f, 1.f, 0.876f, 0.726f, 0.22f},
   {562.f, 704.f, 148.831f, -0.f, -0.278525f, -0.960429f, 52.f, 35.999999f, 76.f, 132.f, 3.7f, 1.f, 0.876f, 0.726f, 0.22f},
  };
+ // Aim the existing two aisle rows towards the displays. Approximate
+ // diffuse return with a low-specular wash. Keep the keys and pendants shadowed.
+ auto Tune24=[](FGalleryLamp& F)->bool {
+  if(F.Z>359.f && F.Z<360.f){
+   F.DirX=0.f; F.DirY=F.Y<0.f ? -.64f : .64f; F.DirZ=-.768375f;
+   F.PeakCd=1150.f; F.Reach=790.f; F.Inner=43.f; F.Outer=77.f; F.Spec=.08f;
+   return false;
+  }
+  if(F.Z>300.f){
+   F.PeakCd*=.82f; F.Inner+=4.f; F.Outer+=5.f;
+   return true;
+  }
+  if(F.Z<180.f){
+   F.PeakCd*=.49f; F.Inner=44.f;
+   // End the task wash above the floor, even without a shadow map.
+   F.Reach=F.Z-36.f;
+   return false;
+  }
+  if(F.Z<250.f){
+   F.PeakCd*=.85f; F.Inner+=3.f; F.Outer+=5.f;
+   return true;
+  }
+  F.PeakCd*=.72f;
+  return true;
+ };
  int32 ActiveLights=0;
- for(const FGalleryLamp& F:Fixtures){
+ const bool bForceShadows=FParse::Param(FCommandLine::Get(),TEXT("AurelAllShadows"));
+ for(const FGalleryLamp& Raw:Fixtures){
+  FGalleryLamp F=Raw;
+  const bool bCast=!bBalanced || Tune24(F);
   const FVector Location(5000.+F.X,F.Y,F.Z);
   const FVector Axis(F.DirX,F.DirY,F.DirZ);
   auto* Lamp=World->SpawnActor<ASpotLight>(Location,Axis.Rotation());
@@ -373,26 +874,32 @@ void AAtelierVisitor::BeginPlay(){
   const bool bBlue=bTrial && F.X>=2020.f && F.Y< -180.f;
   const bool bTask = F.Z < 180.f;
   const bool bCeiling = F.Z > 300.f;
-  const float Gain = !bBlue ? 1.f : bTask ? .72f : (bCeiling ? 1.115f : .95f);
-  const float Size = !bBlue ? 1.f : bTask ? 1.6f : (bCeiling ? 1.45f : 1.f);
-  const float Mix = !bBlue ? 0.f : bTask ? .23f : (bCeiling ? .14f : .05f);
+  const bool bPendant = F.Z>=180.f && F.Z<250.f;
+  // Preserve the overhead key. Pull down the task lights, which sit very
+  // close to the backsplash, before adding the small camera compensation.
+  const float Gain = bBalanced ? 1.f
+                     : !bBlue ? 1.f : bTask ? .72f : (bCeiling ? 1.115f : .95f);
+  const float Size = bBalanced ? (bTask ? 1.75f : bCeiling ? 1.55f : bPendant ? 1.10f : 1.4f)
+                     : !bBlue ? 1.f : bTask ? 1.6f : (bCeiling ? 1.45f : 1.f);
+  const float Mix = bBalanced ? (bTask ? .30f : bCeiling ? .28f : .14f)
+                    : !bBlue ? 0.f : bTask ? .23f : (bCeiling ? .14f : .05f);
   const FLinearColor Tint(F.R, F.G + (1.f - F.G) * Mix, F.B + (1.f - F.B) * Mix);
   Beam->SetLightColor(Tint);
   Beam->SetAttenuationRadius(F.Reach);
-  Beam->SetOuterConeAngle(F.Outer);
-  Beam->SetInnerConeAngle(bBlue && bCeiling ? F.Inner + 4.f : F.Inner);
+  Beam->SetOuterConeAngle(FMath::Min(F.Outer, 88.f));
+  Beam->SetInnerConeAngle(F.Inner + (bBlue && bCeiling ? 4.f : 0.f));
   Beam->SetSourceRadius(F.Radius * Size);
   Beam->SetSoftSourceRadius(F.Radius * Size * (bBlue ? .78f : .64f));
-  Beam->SetSpecularScale(F.Spec * (bBlue && bTask ? .83f : 1.f));
+  Beam->SetSpecularScale(F.Spec * (bBalanced && bTask ? .80f : bBlue && bTask ? .83f : 1.f));
   Beam->SetShadowBias(.36f);
-  Beam->SetCastShadows(true);
+  Beam->SetCastShadows(bCast || bForceShadows);
   // Keep the aisle lit at long range. Fade small task lights first.
   Beam->MaxDrawDistance=F.Z>300.f ? 2820.f : (F.Z>180.f ? 1880.f : 1480.f);
   Beam->MaxDistanceFadeRange=F.Z>300.f ? 245.f : 340.f;
   Beam->SetIntensity(F.PeakCd * Gain);
   ++ActiveLights;
  }
- UE_LOG(LogTemp,Display,TEXT("AUREL V20 | eight bays | %d lights | exposure %.2f"),ActiveLights,Look.AutoExposureBias);
+ UE_LOG(LogTemp,Display,TEXT("AUREL V24 | balanced %d | %d lights | exposure %.2f"),int32(bBalanced),ActiveLights,Look.AutoExposureBias);
 }
 void AAtelierVisitor::PlayerTick(float Dt){
  Super::PlayerTick(Dt);
@@ -401,7 +908,7 @@ void AAtelierVisitor::PlayerTick(float Dt){
  int32 W=0,H=0;GetViewportSize(W,H);
  if(W<=0 || H<=0)return;
  if(GFrameCounter%600==0){
-  UE_LOG(LogTemp,Display,TEXT("AUREL V20 viewport %dx%d"),W,H);
+  UE_LOG(LogTemp,Display,TEXT("AUREL V24 viewport %dx%d"),W,H);
  }
  FVector2D Move((IsInputKeyDown(EKeys::W)?1:0)-(IsInputKeyDown(EKeys::S)?1:0),
   (IsInputKeyDown(EKeys::D)?1:0)-(IsInputKeyDown(EKeys::A)?1:0));
