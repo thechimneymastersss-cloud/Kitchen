@@ -460,6 +460,31 @@ static bool AurelSurfaces24(unsigned char* Data, int Length){
  return true;
 }
 
+// AUREL V26. V25 files already contain the V24 material adjustments.
+// A header signature identifies the layout only. Never edit a V25 buffer.
+bool AurelEmbedded25(const unsigned char* Data,int Length){
+ if(!Data)return false;
+ int End=0;
+ unsigned int Expected=0;
+ switch(Length){
+ case 150991220: End=229228; Expected=1089631557u; break; // Kitchen.glb
+ case 109367068: End=143000; Expected=4243247447u; break; // Details.glb
+ case 99764396: End=109412; Expected=2795457476u; break; // Objects.glb
+ default:return false;
+ }
+ if(Length<End)return false;
+ unsigned int Value=2166136261u;
+ for(int I=0;I<End;++I)Value=(Value^Data[I])*16777619u;
+ return Value==Expected;
+}
+bool AurelStable26(){
+ static const bool Enabled=!FParse::Param(FCommandLine::Get(),TEXT("AurelV24"))
+     && !FParse::Param(FCommandLine::Get(),TEXT("AurelV22"))
+     && !FParse::Param(FCommandLine::Get(),TEXT("AurelControl"))
+     && !FParse::Param(FCommandLine::Get(),TEXT("AurelLegacy"))
+     && !FParse::Param(FCommandLine::Get(),TEXT("AurelBlue"));
+ return Enabled;
+}
 bool AurelTrial16(){return FParse::Param(FCommandLine::Get(),TEXT("AurelBlue"));}
 bool AurelCorner16(){return FParse::Param(FCommandLine::Get(),TEXT("AurelCorner"));}
 void AurelSet16(const TCHAR* Name,const TCHAR* Value){
@@ -508,6 +533,7 @@ void AAtelierVisitor::BeginPlay(){
  Lens=World->SpawnActor<ACameraActor>();
  Lens->GetCameraComponent()->bConstrainAspectRatio=false;
  Lens->GetCameraComponent()->SetFieldOfView(86);
+ const bool bStable=AurelStable26();
  const bool bTrial=AurelTrial16();
  // Keep the previous renderer available for matched-view comparisons.
  const bool bBalanced = !FParse::Param(FCommandLine::Get(),TEXT("AurelV22"))
@@ -539,6 +565,27 @@ void AAtelierVisitor::BeginPlay(){
  // UE 5.5 method 2 = screen-space indirect. No mesh distance fields required.
  Look.bOverride_DynamicGlobalIlluminationMethod=true;
  Look.DynamicGlobalIlluminationMethod=static_cast<EDynamicGlobalIlluminationMethod::Type>(2);
+ if(bStable){
+  // The room has constant illumination. Do not change the luminance curve
+  // when an appliance or a bright expanse of marble fills the screen.
+  Look.AutoExposureBias=-5.00f+FMath::Clamp(AurelTrim,-2.f,2.f);
+  Look.LocalExposureShadowContrastScale=1.f;
+  Look.LocalExposureHighlightContrastScale=1.f;
+  Look.VignetteIntensity=0.f;
+  Look.BloomIntensity=.072f;
+  Look.AmbientOcclusionIntensity=.26f;
+  // Use the scene's precomputed return plus fixed lighting for diffuse.
+  // Keep low-weight screen reflections on glossy materials only.
+  Look.DynamicGlobalIlluminationMethod=EDynamicGlobalIlluminationMethod::None;
+  Look.bOverride_ReflectionMethod=true;
+  Look.ReflectionMethod=EReflectionMethod::ScreenSpace;
+  Look.ScreenSpaceReflectionIntensity=30.f;
+  Look.bOverride_ScreenSpaceReflectionMaxRoughness=true;
+  Look.ScreenSpaceReflectionMaxRoughness=.52f;
+  AurelSet16(TEXT("r.SSR.Quality"),TEXT("3"));
+  AurelSet16(TEXT("r.SSR.Temporal"),TEXT("1"));
+  AurelSet16(TEXT("r.MinScreenRadiusForLights"),TEXT("0"));
+ }
  if(bBalanced && FParse::Param(FCommandLine::Get(),TEXT("AurelNoScreen"))){
   // Diagnostic only. Compare against the same fixed view with both effects on.
   Look.DynamicGlobalIlluminationMethod=EDynamicGlobalIlluminationMethod::None;
@@ -557,7 +604,7 @@ void AAtelierVisitor::BeginPlay(){
    AurelSet16(TEXT("r.TSR.History.UpdateQuality"),TEXT("3"));
   }
   if(bBalanced) AurelSet16(TEXT("r.TSR.ShadingRejection.Flickering"),TEXT("1"));
-  AurelSet16(TEXT("r.Tonemapper.Sharpen"),bBalanced ? TEXT("0.32") : (bPriorClarity?TEXT("0.42"):TEXT("0.6")));
+  AurelSet16(TEXT("r.Tonemapper.Sharpen"),bStable ? TEXT("0.20") : bBalanced ? TEXT("0.32") : (bPriorClarity?TEXT("0.42"):TEXT("0.6")));
   AurelSet16(TEXT("r.MotionBlurQuality"),TEXT("0"));
   AurelSet16(TEXT("r.DepthOfFieldQuality"),TEXT("0"));
   Look.bOverride_MotionBlurAmount=true; Look.MotionBlurAmount=0.f;
@@ -587,12 +634,14 @@ void AAtelierVisitor::BeginPlay(){
   UE_LOG(LogTemp,Error,TEXT("AUREL missing staged %s"), SceneFile);continue;
  }
  // Diagnostic byte counts for comparison to the mounted scene files.
- UE_LOG(LogTemp,Display,TEXT("AUREL V24 %s %d bytes"),SceneFile,Bytes.Num());
+ UE_LOG(LogTemp,Display,TEXT("AUREL V26 %s %d bytes"),SceneFile,Bytes.Num());
  if(bBalanced && !FParse::Param(FCommandLine::Get(),TEXT("AurelRawMaterials"))){
-  if(AurelSurfaces24(Bytes.GetData(),Bytes.Num())){
-   UE_LOG(LogTemp,Display,TEXT("AUREL V24 matched V22 surfaces for %s"),SceneFile);
+  if(AurelEmbedded25(Bytes.GetData(),Bytes.Num())){
+   UE_LOG(LogTemp,Display,TEXT("AUREL V26 found embedded V25 materials for %s"),SceneFile);
+  } else if(AurelSurfaces24(Bytes.GetData(),Bytes.Num())){
+   UE_LOG(LogTemp,Display,TEXT("AUREL V26 matched V22 surfaces for %s"),SceneFile);
   } else {
-   UE_LOG(LogTemp,Warning,TEXT("AUREL V24 unmatched scene, using original materials for %s"),SceneFile);
+   UE_LOG(LogTemp,Warning,TEXT("AUREL V26 unmatched scene, using original materials for %s"),SceneFile);
   }
  }
  FglTFRuntimeConfig Cfg;Cfg.bAllowExternalFiles=false;
@@ -600,7 +649,7 @@ void AAtelierVisitor::BeginPlay(){
  FglTFRuntimeStaticMeshConfig MeshOptions; MeshOptions.bUseHighPrecisionUVs=true;
  if(bBalanced && !FParse::Param(FCommandLine::Get(),TEXT("AurelNoMips"))){
   if(!AurelMips24(MeshOptions,0)){
-   UE_LOG(LogTemp,Warning,TEXT("AUREL V24 runtime has no bGeneratesMipMaps option"));
+   UE_LOG(LogTemp,Warning,TEXT("AUREL V26 runtime has no bGeneratesMipMaps option"));
   }
  }
  UStaticMesh* Mesh=Asset ? Asset->LoadStaticMesh(0,MeshOptions) : nullptr;
@@ -621,7 +670,7 @@ void AAtelierVisitor::BeginPlay(){
   ReturnLight->SetMobility(EComponentMobility::Movable);
   ReturnLight->SetWorldLocation(FVector(6280.,0.,170.));
   ReturnLight->SetLowerHemisphereColor(FLinearColor(1.f,.926f,.813f));
-  ReturnLight->SetIntensity(bBalanced ? 48.f : 32.f);
+  ReturnLight->SetIntensity(bStable ? 51.f : bBalanced ? 48.f : 32.f);
   ReturnLight->RegisterComponent();
  }
  // Source positions in room cm. Axis in Unreal coordinates.
@@ -857,11 +906,49 @@ void AAtelierVisitor::BeginPlay(){
   F.PeakCd*=.72f;
   return true;
  };
+ // Keep location and direction fixed. Bias the diffuse return towards the
+ // fronts of the deeper bays. Preserve the overhead fixtures as shadow keys.
+ auto Tune26=[](FGalleryLamp& F,bool bShadow)->bool {
+  if(F.Z>359.f && F.Z<360.f){
+   const bool DarkBay=F.X>575.f && (F.Y>0.f ? F.X<2010.f :
+            (F.X>1070.f && F.X<1520.f) || F.X>2050.f);
+   F.PeakCd=F.X<575.f ? 1225.f : DarkBay ? 1460.f : 1300.f;
+   F.DirY=F.Y<0.f ? -.68f : .68f;
+   F.DirZ=-.733212f;
+   F.Reach=820.f;
+   F.Inner=43.f;
+   F.Outer=80.f;
+   F.Spec=.055f;
+   F.Radius*=1.4f;
+  }else if(F.Z>300.f){
+   F.Radius*=1.22f;
+   F.Spec*=1.09f;
+  }else if(F.Z<180.f){
+   // Only nearby countertop keys need an extra shadow map. Keep the
+   // neighboring fill soft and limit the impact on the streaming GPU.
+   const float Groups[][2]={{961.f,-702.f},{1195.f,-614.f},{1727.f,-701.f},
+      {2245.f,-701.f},{2169.f,701.f},{1590.f,701.f},{2520.f,-588.f}};
+   bool Key=false;
+   for(const auto& G:Groups){
+    const float DX=F.X-G[0],DY=F.Y-G[1];
+    if(DX*DX+DY*DY<64.f*64.f){Key=true;break;}
+   }
+   F.PeakCd*=Key ? .98f : .88f;
+   F.Radius*=1.26f;
+   F.Spec*=1.16f;
+   return Key;
+  }else if(F.Z<250.f){
+   F.Radius*=1.25f;
+   F.Spec*=1.12f;
+  }
+  return bShadow;
+ };
  int32 ActiveLights=0;
  const bool bForceShadows=FParse::Param(FCommandLine::Get(),TEXT("AurelAllShadows"));
  for(const FGalleryLamp& Raw:Fixtures){
   FGalleryLamp F=Raw;
-  const bool bCast=!bBalanced || Tune24(F);
+  bool bCast=!bBalanced || Tune24(F);
+  if(bStable)bCast=Tune26(F,bCast);
   const FVector Location(5000.+F.X,F.Y,F.Z);
   const FVector Axis(F.DirX,F.DirY,F.DirZ);
   auto* Lamp=World->SpawnActor<ASpotLight>(Location,Axis.Rotation());
@@ -893,13 +980,13 @@ void AAtelierVisitor::BeginPlay(){
   Beam->SetSpecularScale(F.Spec * (bBalanced && bTask ? .80f : bBlue && bTask ? .83f : 1.f));
   Beam->SetShadowBias(.36f);
   Beam->SetCastShadows(bCast || bForceShadows);
-  // Keep the aisle lit at long range. Fade small task lights first.
-  Beam->MaxDrawDistance=F.Z>300.f ? 2820.f : (F.Z>180.f ? 1880.f : 1480.f);
-  Beam->MaxDistanceFadeRange=F.Z>300.f ? 245.f : 340.f;
+  // Zero disables camera-distance cutoffs. World-space attenuation stays in cm.
+  Beam->MaxDrawDistance=bStable ? 0.f : F.Z>300.f ? 2820.f : (F.Z>180.f ? 1880.f : 1480.f);
+  Beam->MaxDistanceFadeRange=bStable ? 0.f : F.Z>300.f ? 245.f : 340.f;
   Beam->SetIntensity(F.PeakCd * Gain);
   ++ActiveLights;
  }
- UE_LOG(LogTemp,Display,TEXT("AUREL V24 | balanced %d | %d lights | exposure %.2f"),int32(bBalanced),ActiveLights,Look.AutoExposureBias);
+ UE_LOG(LogTemp,Display,TEXT("AUREL V26 | stable %d | %d lights | exposure %.2f"),int32(bStable),ActiveLights,Look.AutoExposureBias);
 }
 void AAtelierVisitor::PlayerTick(float Dt){
  Super::PlayerTick(Dt);
@@ -908,7 +995,7 @@ void AAtelierVisitor::PlayerTick(float Dt){
  int32 W=0,H=0;GetViewportSize(W,H);
  if(W<=0 || H<=0)return;
  if(GFrameCounter%600==0){
-  UE_LOG(LogTemp,Display,TEXT("AUREL V24 viewport %dx%d"),W,H);
+  UE_LOG(LogTemp,Display,TEXT("AUREL V26 viewport %dx%d"),W,H);
  }
  FVector2D Move((IsInputKeyDown(EKeys::W)?1:0)-(IsInputKeyDown(EKeys::S)?1:0),
   (IsInputKeyDown(EKeys::D)?1:0)-(IsInputKeyDown(EKeys::A)?1:0));
@@ -955,8 +1042,16 @@ void AAtelierVisitor::PlayerTick(float Dt){
  if(!Touching){Rot.Yaw+=MX*.17*Sensitivity;Rot.Pitch+=MY*.17*Sensitivity;}
  Rot.Pitch=FMath::Clamp(Rot.Pitch,-77.,72.);
  if(Move.Size()>1)Move.Normalize();
+ // Dampen thumb drift and slow down for detail inspection while zoomed.
+ const bool bWalk26=AurelStable26();
+ if(bWalk26 && Touching){
+  const float Amount=static_cast<float>(Move.Size());
+  if(Amount<=.065f)Move=FVector2D(0.,0.);
+  else Move*=((Amount-.065f)/(.935f*Amount));
+ }
+ const float WalkSpeed=bWalk26 ? 158.f*(.55f+.45f*Sensitivity) : 225.f;
  FVector Pos=Lens->GetActorLocation();
- FVector D=FRotator(0,Rot.Yaw,0).RotateVector(FVector(Move.X,Move.Y,0))*FMath::Min(.06f,Dt)*225;
+ FVector D=FRotator(0,Rot.Yaw,0).RotateVector(FVector(Move.X,Move.Y,0))*FMath::Min(.06f,Dt)*WalkSpeed;
  auto Clear=[](double X,double Y){
   const double Across=Y/30.48, Along=(X-5000)/30.48;
   if(FMath::Abs(Across)>=23.2 || Along<=.76 || Along>=82.85)return false;
